@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Stackfall | A falling-block game</title>
+<style>
+  :root {
+    --bg: #0b0f1e;
+    --panel: #121833;
+    --panel-edge: #263066;
+    --text: #e7ecff;
+    --muted: #8f9bc7;
+    --accent: #ff2d75;
+    --accent2: #22d3ee;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #1d2a6b 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 110%, #4a1240 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    min-height: 100vh;
+    user-select: none; -webkit-user-select: none;
+  }
+  header {
+    width: 100%; max-width: 900px; display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px 6px;
+  }
+  header h1 {
+    margin: 0; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; font-weight: 800;
+    background: linear-gradient(90deg, var(--accent2), #a855f7, var(--accent));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header nav a { color: var(--muted); text-decoration: none; margin-left: 14px; font-size: 14px; }
+  header nav a:hover { color: var(--text); }
+
+  .game { display: flex; gap: 16px; padding: 10px 16px 16px; align-items: flex-start; }
+  .side { width: 150px; display: flex; flex-direction: column; gap: 12px; }
+  .box {
+    background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 12px; padding: 10px 12px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset;
+  }
+  .box h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .stat.small { font-size: 18px; }
+  .bombs { display: flex; gap: 6px; height: 26px; align-items: center; }
+  .bomb-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px dashed #3b4478; }
+  .bomb-dot.on { border: 0; background: radial-gradient(circle at 35% 35%, #ff8fb5, var(--accent) 55%, #7a0f36); box-shadow: 0 0 12px var(--accent); }
+  .bar { height: 6px; background: #1d2550; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent2), var(--accent)); transition: width .2s; }
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  .board-wrap { position: relative; }
+  canvas#board {
+    display: block; border-radius: 10px; background: #070a16;
+    border: 1px solid var(--panel-edge);
+    box-shadow: 0 0 40px rgba(34,211,238,.08), 0 0 0 4px rgba(255,255,255,.02);
+  }
+  .shake { animation: shake .35s; }
+  @keyframes shake {
+    0%,100% { transform: translate(0,0); }
+    20% { transform: translate(-6px, 3px); } 40% { transform: translate(5px,-4px); }
+    60% { transform: translate(-4px, 2px); } 80% { transform: translate(3px,-2px); }
+  }
+
+  .overlay {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(7,10,22,.86); border-radius: 10px; text-align: center; padding: 20px; gap: 10px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0; font-size: 30px; letter-spacing: 3px; text-transform: uppercase; }
+  .overlay p { margin: 0; color: var(--muted); font-size: 14px; max-width: 250px; }
+  .overlay .big { font-size: 34px; font-weight: 800; color: var(--text); }
+  button.mode {
+    width: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--panel-edge); cursor: pointer;
+    background: linear-gradient(180deg, #1b2350, #131a3d); color: var(--text); font-size: 16px; font-weight: 700;
+    text-align: left;
+  }
+  button.mode span { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  button.mode:hover, button.mode:focus { border-color: var(--accent2); outline: none; box-shadow: 0 0 16px rgba(34,211,238,.25); }
+
+  .keys { font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .keys b { color: var(--text); background: #1d2550; border-radius: 4px; padding: 0 5px; font-weight: 600; }
+
+  .touch { display: none; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 0 12px 20px; max-width: 420px; }
+  .touch button {
+    flex: 1 0 22%; padding: 14px 0; font-size: 18px; border-radius: 12px; border: 1px solid var(--panel-edge);
+    background: var(--panel); color: var(--text); touch-action: manipulation;
+  }
+  .touch button:active { background: #1f2a5e; }
+
+  @media (max-width: 640px) {
+    .game { gap: 8px; padding: 6px; }
+    .side { width: 76px; gap: 8px; }
+    .box h2 { font-size: 9px; letter-spacing: 1px; }
+    .box { padding: 6px 8px; }
+    .stat { font-size: 16px; } .stat.small { font-size: 14px; }
+    .keys, .desk { display: none; }
+    header { flex-wrap: wrap; gap: 4px; padding: 10px 10px 4px; }
+    header nav a { margin: 0 12px 0 0; font-size: 13px; }
+    .touch { display: flex; }
+    header h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stackfall</h1>
+  <nav>
+    <a href="scratch.html">&larr; Back to The Numbers Game</a>
+    <a href="index.html">Home</a>
+  </nav>
+</header>
+
+<div class="game">
+  <div class="side">
+    <div class="box"><h2>Hold</h2><canvas id="hold" width="120" height="80"></canvas><div class="hint desk">C or Shift</div></div>
+    <div class="box"><h2>Score</h2><div class="stat" id="score">0</div></div>
+    <div class="box"><h2>Best</h2><div class="stat small" id="best">0</div></div>
+    <div class="box"><h2 id="linesLabel">Lines</h2><div class="stat small" id="lines">0</div></div>
+    <div class="box"><h2>Level</h2><div class="stat small" id="level">1</div></div>
+  </div>
+
+  <div class="board-wrap" id="boardWrap">
+    <canvas id="board"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h2>Stackfall</h2>
+      <p>Clear lines, chain combos, and earn bombs that blow a hole in your stack.</p>
+      <button class="mode" data-mode="marathon">Marathon<span>Endless. Speeds up every 10 lines.</span></button>
+      <button class="mode" data-mode="sprint">Sprint 40<span>Clear 40 lines as fast as you can.</span></button>
+      <button class="mode" data-mode="zen">Zen<span>No speed-up, no game over. Just stack.</span></button>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <h2>Paused</h2>
+      <p>Press P or tap Resume to keep going.</p>
+      <button class="mode" id="resumeBtn">Resume</button>
+      <button class="mode" id="quitBtn">Quit to menu</button>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <h2 id="overTitle">Game over</h2>
+      <div class="big" id="overMain">0</div>
+      <p id="overSub"></p>
+      <button class="mode" id="againBtn">Play again</button>
+      <button class="mode" id="menuBtn">Change mode</button>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="box"><h2>Next</h2><canvas id="next" width="120" height="250"></canvas></div>
+    <div class="box">
+      <h2>Bombs</h2>
+      <div class="bombs" id="bombs"></div>
+      <div class="bar"><div id="bombBar"></div></div>
+      <div class="hint">Every 10 lines earns one. <span class="desk">Press B.</span></div>
+    </div>
+    <div class="box keys">
+      <b>&larr;</b> <b>&rarr;</b> move<br>
+      <b>&uarr;</b>/<b>X</b> rotate<br>
+      <b>Z</b> rotate back<br>
+      <b>&darr;</b> soft drop<br>
+      <b>Space</b> hard drop<br>
+      <b>C</b> hold &nbsp; <b>B</b> bomb<br>
+      <b>P</b> pause
+    </div>
+  </div>
+</div>
+
+<div class="touch" id="touch">
+  <button data-act="left">&#9664;</button>
+  <button data-act="rotate">&#10227;</button>
+  <button data-act="right">&#9654;</button>
+  <button data-act="soft">&#9660;</button>
+  <button data-act="hold">Hold</button>
+  <button data-act="hard">Drop</button>
+  <button data-act="bomb">Bomb</button>
+  <button data-act="pause">II</button>
+</div>
+
+<script>
+(() => {
+  // ---------- Settings ----------
+  const COLS = 10, ROWS = 22, HIDDEN = 2;            // 2 hidden rows above the visible 20
+  const SPRINT_GOAL = 40, BOMB_EVERY = 10, MAX_BOMBS = 3;
+  const LOCK_DELAY = 500, MAX_LOCK_RESETS = 15;
+  const DAS = 150, ARR = 45, SOFT_MS = 35;
+
+  const COLORS = {
+    I: "#22d3ee", J: "#3b82f6", L: "#f97316", O: "#facc15",
+    S: "#22c55e", T: "#a855f7", Z: "#ef4444", B: "#ff2d75"
+  };
+  const SHAPES = {
+    I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+    J: [[1,0,0],[1,1,1],[0,0,0]],
+    L: [[0,0,1],[1,1,1],[0,0,0]],
+    O: [[1,1],[1,1]],
+    S: [[0,1,1],[1,1,0],[0,0,0]],
+    T: [[0,1,0],[1,1,1],[0,0,0]],
+    Z: [[1,1,0],[0,1,1],[0,0,0]],
+    B: [[1]]
+  };
+  const KICKS = [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]];
+
+  // ---------- Canvas setup ----------
+  const boardCv = document.getElementById("board");
+  const holdCv = document.getElementById("hold");
+  const nextCv = document.getElementById("next");
+  let CELL = 30;
+  const DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+
+  function sizeCanvases() {
+    const small = window.innerWidth <= 640;
+    const availH = window.innerHeight - (small ? 230 : 110);
+    const vw = Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth, (window.screen && screen.width) || 9999);
+    const availW = vw - (small ? 186 : 360);
+    CELL = Math.max(16, Math.min(32, Math.floor(Math.min(availH / 20, availW / 10))));
+    setup(boardCv, COLS * CELL, (ROWS - HIDDEN) * CELL);
+    const sw = small ? 60 : 120;
+    setup(holdCv, sw, small ? 46 : 80);
+    setup(nextCv, sw, small ? 150 : 250);
+    draw();
+  }
+  function setup(cv, w, h) {
+    cv.style.width = w + "px"; cv.style.height = h + "px";
+    cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    cv.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  const bctx = boardCv.getContext("2d");
+  const hctx = holdCv.getContext("2d");
+  const nctx = nextCv.getContext("2d");
+
+  // ---------- Storage (wrapped: may be unavailable) ----------
+  function loadBest(key) { try { return JSON.parse(localStorage.getItem("stackfall_" + key)); } catch (e) { return null; } }
+  function saveBest(key, val) { try { localStorage.setItem("stackfall_" + key, JSON.stringify(val)); } catch (e) {} }
+
+  // ---------- State ----------
+  let state = "menu";        // menu | play | pause | over
+  let mode = "marathon";
+  let grid, bag, queue, cur, holdType, holdUsed;
+  let score, lines, level, combo, b2b, bombs, bombArmed, linesSinceBomb;
+  let dropTimer, lockTimer, lockResets, onGround, elapsed;
+  let particles = [], floaters = [], flashRows = [];
+
+  function emptyGrid() { return Array.from({ length: ROWS }, () => Array(COLS).fill(null)); }
+
+  function refillBag() {
+    const b = ["I","J","L","O","S","T","Z"];
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    bag.push(...b);
+  }
+  function nextType() { if (bag.length < 7) refillBag(); return bag.shift(); }
+
+  function makePiece(type) {
+    const m = SHAPES[type].map(r => r.slice());
+    return { type, m, x: Math.floor((COLS - m[0].length) / 2), y: type === "B" ? HIDDEN : HIDDEN - 1 };
+  }
+
+  function newGame(m) {
+    mode = m;
+    grid = emptyGrid(); bag = []; queue = [];
+    for (let i = 0; i < 3; i++) queue.push(nextType());
+    holdType = null; holdUsed = false;
+    score = 0; lines = 0; level = 1; combo = -1; b2b = false;
+    bombs = 0; bombArmed = false; linesSinceBomb = 0;
+    dropTimer = 0; lockTimer = 0; lockResets = 0; onGround = false; elapsed = 0;
+    particles = []; floaters = []; flashRows = [];
+    spawn();
+    state = "play";
+    hideAll();
+    updateHud();
+    drawSide();
+  }
+
+  function spawn(forceType) {
+    let type;
+    if (forceType) type = forceType;
+    else if (bombArmed) { type = "B"; bombArmed = false; }
+    else { type = queue.shift(); queue.push(nextType()); }
+    cur = makePiece(type);
+    lockTimer = 0; lockResets = 0; onGround = false; dropTimer = 0;
+    if (collides(cur.m, cur.x, cur.y)) {
+      if (mode === "zen") { clearTopForZen(); }
+      else { endGame(false); }
+    }
+  }
+
+  function clearTopForZen() {
+    // Zen never ends: wipe the top half of the stack instead
+    for (let r = 0; r < ROWS / 2 + 2; r++) grid[r].fill(null);
+    floatText("Fresh start", "#22d3ee");
+  }
+
+  function collides(m, x, y) {
+    for (let r = 0; r < m.length; r++)
+      for (let c = 0; c < m[r].length; c++) {
+        if (!m[r][c]) continue;
+        const gx = x + c, gy = y + r;
+        if (gx < 0 || gx >= COLS || gy >= ROWS) return true;
+        if (gy >= 0 && grid[gy][gx]) return true;
+      }
+    return false;
+  }
+
+  function rotateMatrix(m, dir) {
+    const n = m.length, res = Array.from({ length: n }, () => Array(n).fill(0));
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (dir > 0) res[c][n - 1 - r] = m[r][c]; else res[n - 1 - c][r] = m[r][c];
+    }
+    return res;
+  }
+
+  function touchLock() {
+    if (onGround && lockResets < MAX_LOCK_RESETS) { lockTimer = 0; lockResets++; }
+  }
+
+  function move(dx) {
+    if (state !== "play") return false;
+    if (!collides(cur.m, cur.x + dx, cur.y)) { cur.x += dx; touchLock(); return true; }
+    return false;
+  }
+
+  function rotate(dir) {
+    if (state !== "play" || cur.type === "O" || cur.type === "B") return;
+    const m = rotateMatrix(cur.m, dir);
+    for (const [kx, ky] of KICKS) {
+      if (!collides(m, cur.x + kx, cur.y + ky)) { cur.m = m; cur.x += kx; cur.y += ky; touchLock(); return; }
+    }
+  }
+
+  function softDrop() {
+    if (state !== "play") return;
+    if (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; score += 1; dropTimer = 0; updateHud(); }
+  }
+
+  function hardDrop() {
+    if (state !== "play") return;
+    let d = 0;
+    while (!collides(cur.m, cur.x, cur.y + 1)) { cur.y++; d++; }
+    score += d * 2;
+    // streak particles along the drop path
+    for (let r = 0; r < cur.m.length; r++) for (let c = 0; c < cur.m[r].length; c++)
+      if (cur.m[r][c]) for (let k = 0; k < 2; k++) addParticle(cur.x + c + .5, cur.y + r, COLORS[cur.type], 0, -2 - Math.random() * 2, 0.35);
+    lock();
+  }
+
+  function hold() {
+    if (state !== "play" || holdUsed || cur.type === "B") return;
+    const t = cur.type;
+    if (holdType) { spawn(holdType); } else { spawn(); }
+    holdType = t; holdUsed = true;
+    drawSide();
+  }
+
+  function useBomb() {
+    if (state !== "play" || bombs <= 0 || bombArmed || cur.type === "B") return;
+    bombs--;
+    // Put the current piece back at the front of the queue (nothing is lost) and drop the bomb now
+    queue.unshift(cur.type);
+    bag.unshift(queue.pop());
+    spawn("B");
+    drawSide();
+    floatText("Bomb armed!", COLORS.B);
+    updateHud();
+  }
+
+  function lock() {
+    let topOut = true;
+    for (let r = 0; r < cur.m.length; r++) for (let c = 0; c < cur.m[r].length; c++) {
+      if (!cur.m[r][c]) continue;
+      const gy = cur.y + r;
+      if (gy >= HIDDEN) topOut = false;
+      if (gy >= 0) grid[gy][cur.x + c] = cur.type;
+    }
+    if (cur.type === "B") explode(cur.x, cur.y);
+    clearLines();
+    if (topOut && mode !== "zen") { endGame(false); return; }
+    holdUsed = false;
+    if (state === "play") spawn();
+    updateHud();
+    drawSide();
+  }
+
+  function explode(x, y) {
+    let destroyed = 0;
+    for (let r = y - 1; r <= y + 1; r++) for (let c = x - 1; c <= x + 1; c++) {
+      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
+      if (grid[r][c]) {
+        const col = COLORS[grid[r][c]];
+        for (let k = 0; k < 6; k++) addParticle(c + .5, r + .5, col, (Math.random() - .5) * 9, (Math.random() - .8) * 9, 0.9);
+        grid[r][c] = null; destroyed++;
+      }
+    }
+    // Let blocks above the blast fall into the hole, column by column
+    for (let c = Math.max(0, x - 1); c <= Math.min(COLS - 1, x + 1); c++) {
+      // compact only the part of the column from the blast's bottom row upward
+      const bottom = Math.min(ROWS - 1, y + 1);
+      const above = [];
+      for (let r = bottom; r >= 0; r--) if (grid[r][c]) above.push(grid[r][c]);
+      for (let r = bottom; r >= 0; r--) grid[r][c] = above[bottom - r] || null;
+    }
+    score += 25 * destroyed * level;
+    shake();
+    floatText(destroyed ? "BOOM +" + (25 * destroyed * level) : "BOOM", COLORS.B);
+  }
+
+  function clearLines() {
+    const full = [];
+    for (let r = 0; r < ROWS; r++) if (grid[r].every(v => v)) full.push(r);
+    const n = full.length;
+    if (!n) { combo = -1; return; }
+
+    for (const r of full) {
+      for (let c = 0; c < COLS; c++) for (let k = 0; k < 2; k++)
+        addParticle(c + .5, r + .5, COLORS[grid[r][c]] || "#fff", (Math.random() - .5) * 7, (Math.random() - .7) * 6, 0.7);
+      flashRows.push({ r: r, t: 0.25 });
+    }
+    for (const r of full) { grid.splice(r, 1); grid.unshift(Array(COLS).fill(null)); }
+
+    combo++;
+    const base = [0, 100, 300, 500, 800][n];
+    let pts = base * level;
+    if (n === 4 && b2b) pts = Math.floor(pts * 1.5);
+    b2b = (n === 4);
+    if (combo > 0) pts += 50 * combo * level;
+    score += pts;
+
+    const names = ["", "Single", "Double", "Triple", "STACKFALL!"];
+    floatText(names[n] + "  +" + pts, n === 4 ? "#facc15" : "#e7ecff");
+    if (combo > 0) floatText("Combo x" + (combo + 1), "#22d3ee", 0.6);
+    if (n === 4) shake();
+
+    lines += n;
+    linesSinceBomb += n;
+    while (linesSinceBomb >= BOMB_EVERY) {
+      linesSinceBomb -= BOMB_EVERY;
+      if (bombs < MAX_BOMBS) { bombs++; floatText("+1 Bomb", COLORS.B, 1.2); }
+    }
+    if (mode === "marathon") level = 1 + Math.floor(lines / 10);
+    if (mode === "sprint" && lines >= SPRINT_GOAL) endGame(true);
+  }
+
+  function gravityMs() {
+    if (mode === "zen") return 800;
+    if (mode === "sprint") return 700;
+    return Math.max(50, 800 * Math.pow(0.82, level - 1));
+  }
+
+  // ---------- Effects ----------
+  function addParticle(x, y, color, vx, vy, life) {
+    particles.push({ x, y, vx, vy, color, life, max: life });
+  }
+  function floatText(text, color) {
+    floaters.push({ text, color, t: 0, life: 1.1 });
+    if (floaters.length > 3) floaters.shift();
+  }
+  function shake() {
+    const w = document.getElementById("boardWrap");
+    w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+  }
+
+  // ---------- End / overlays ----------
+  function endGame(won) {
+    state = "over";
+    const t = document.getElementById("overTitle");
+    const main = document.getElementById("overMain");
+    const sub = document.getElementById("overSub");
+    if (mode === "sprint") {
+      if (won) {
+        const best = loadBest("sprint");
+        const isBest = best === null || elapsed < best;
+        if (isBest) saveBest("sprint", elapsed);
+        t.textContent = isBest ? "New record!" : "Finished!";
+        main.textContent = fmtTime(elapsed);
+        sub.textContent = "40 lines cleared. Best: " + fmtTime(isBest ? elapsed : best);
+      } else {
+        t.textContent = "Topped out";
+        main.textContent = lines + " / 40";
+        sub.textContent = "So close. Time: " + fmtTime(elapsed);
+      }
+    } else {
+      const best = loadBest(mode) || 0;
+      const isBest = score > best;
+      if (isBest) saveBest(mode, score);
+      t.textContent = isBest ? "New high score!" : "Game over";
+      main.textContent = score.toLocaleString();
+      sub.textContent = lines + " lines · level " + level + " · best " + Math.max(score, best).toLocaleString();
+    }
+    show("overOverlay");
+    updateHud();
+  }
+
+  function fmtTime(s) {
+    const m = Math.floor(s / 60), sec = (s % 60).toFixed(2).padStart(5, "0");
+    return m + ":" + sec;
+  }
+
+  function hideAll() { ["startOverlay","pauseOverlay","overOverlay"].forEach(id => document.getElementById(id).classList.add("hidden")); }
+  function show(id) { hideAll(); document.getElementById(id).classList.remove("hidden"); }
+
+  function togglePause() {
+    if (state === "play") { state = "pause"; show("pauseOverlay"); }
+    else if (state === "pause") { state = "play"; hideAll(); }
+  }
+
+  // ---------- HUD ----------
+  function updateHud() {
+    document.getElementById("score").textContent = (score || 0).toLocaleString();
+    document.getElementById("level").textContent = mode === "marathon" ? level : "–";
+    const lab = document.getElementById("linesLabel");
+    if (mode === "sprint") { lab.textContent = "Time"; document.getElementById("lines").textContent = fmtTime(elapsed || 0) + " · " + (lines || 0) + "/40"; }
+    else { lab.textContent = "Lines"; document.getElementById("lines").textContent = lines || 0; }
+    const best = loadBest(mode);
+    document.getElementById("best").textContent = mode === "sprint" ? (best === null ? "–" : fmtTime(best)) : (best || 0).toLocaleString();
+    const bw = document.getElementById("bombs");
+    bw.innerHTML = "";
+    for (let i = 0; i < MAX_BOMBS; i++) { const d = document.createElement("div"); d.className = "bomb-dot" + (i < (bombs || 0) ? " on" : ""); bw.appendChild(d); }
+    document.getElementById("bombBar").style.width = ((linesSinceBomb || 0) / BOMB_EVERY * 100) + "%";
+  }
+
+  // ---------- Drawing ----------
+  function drawCell(ctx, x, y, size, color, alpha) {
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
+    const g = ctx.createLinearGradient(x, y, x, y + size);
+    g.addColorStop(0, shade(color, 30)); g.addColorStop(1, shade(color, -25));
+    ctx.fillStyle = g;
+    roundRect(ctx, x + 1, y + 1, size - 2, size - 2, Math.max(2, size * .18)); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.28)";
+    roundRect(ctx, x + 3, y + 3, size - 6, Math.max(2, size * .22), 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  function drawBomb(ctx, x, y, size) {
+    const cx = x + size / 2, cy = y + size / 2, pulse = 1 + 0.08 * Math.sin(performance.now() / 90);
+    ctx.save();
+    ctx.shadowColor = COLORS.B; ctx.shadowBlur = 14;
+    const g = ctx.createRadialGradient(cx - size * .12, cy - size * .12, 1, cx, cy, size * .45 * pulse);
+    g.addColorStop(0, "#ffc2d6"); g.addColorStop(.5, COLORS.B); g.addColorStop(1, "#6b0b2e");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, size * .42 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#fff"; ctx.font = "bold " + Math.floor(size * .5) + "px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("✸", cx, cy + 1);
+  }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function shade(hex, pct) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const f = pct / 100;
+    r = Math.round(Math.min(255, Math.max(0, r + (f > 0 ? (255 - r) * f : r * f))));
+    g = Math.round(Math.min(255, Math.max(0, g + (f > 0 ? (255 - g) * f : g * f))));
+    b = Math.round(Math.min(255, Math.max(0, b + (f > 0 ? (255 - b) * f : b * f))));
+    return "rgb(" + r + "," + g + "," + b + ")";
+  }
+
+  function ghostY() {
+    let y = cur.y;
+    while (!collides(cur.m, cur.x, y + 1)) y++;
+    return y;
+  }
+
+  function draw() {
+    if (!grid) { grid = emptyGrid(); }
+    const W = COLS * CELL, H = (ROWS - HIDDEN) * CELL;
+    bctx.clearRect(0, 0, W, H);
+    // grid lines
+    bctx.strokeStyle = "rgba(120,140,220,.07)"; bctx.lineWidth = 1;
+    for (let c = 1; c < COLS; c++) { bctx.beginPath(); bctx.moveTo(c * CELL + .5, 0); bctx.lineTo(c * CELL + .5, H); bctx.stroke(); }
+    for (let r = 1; r < ROWS - HIDDEN; r++) { bctx.beginPath(); bctx.moveTo(0, r * CELL + .5); bctx.lineTo(W, r * CELL + .5); bctx.stroke(); }
+
+    // locked blocks
+    for (let r = HIDDEN; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+      if (grid[r][c]) drawCell(bctx, c * CELL, (r - HIDDEN) * CELL, CELL, COLORS[grid[r][c]]);
+
+    // line flash
+    for (const f of flashRows) {
+      bctx.fillStyle = "rgba(255,255,255," + (f.t * 3) + ")";
+      bctx.fillRect(0, (f.r - HIDDEN) * CELL, W, CELL);
+    }
+
+    if (cur && (state === "play" || state === "pause")) {
+      // ghost piece
+      const gy = ghostY();
+      for (let r = 0; r < cur.m.length; r++) for (let c = 0; c < cur.m[r].length; c++) {
+        if (!cur.m[r][c] || gy + r < HIDDEN) continue;
+        const x = (cur.x + c) * CELL, y = (gy + r - HIDDEN) * CELL;
+        bctx.strokeStyle = COLORS[cur.type]; bctx.globalAlpha = .45; bctx.lineWidth = 2;
+        roundRect(bctx, x + 2, y + 2, CELL - 4, CELL - 4, 4); bctx.stroke(); bctx.globalAlpha = 1;
+      }
+      // blast radius preview for the bomb
+      if (cur.type === "B") {
+        bctx.fillStyle = "rgba(255,45,117,.12)";
+        bctx.fillRect((cur.x - 1) * CELL, (gy - 1 - HIDDEN) * CELL, CELL * 3, CELL * 3);
+      }
+      // active piece
+      for (let r = 0; r < cur.m.length; r++) for (let c = 0; c < cur.m[r].length; c++) {
+        if (!cur.m[r][c] || cur.y + r < HIDDEN) continue;
+        const x = (cur.x + c) * CELL, y = (cur.y + r - HIDDEN) * CELL;
+        if (cur.type === "B") drawBomb(bctx, x, y, CELL); else drawCell(bctx, x, y, CELL, COLORS[cur.type]);
+      }
+    }
+
+    // particles
+    for (const p of particles) {
+      bctx.globalAlpha = Math.max(0, p.life / p.max);
+      bctx.fillStyle = p.color;
+      const s = Math.max(2, CELL * .16);
+      bctx.fillRect(p.x * CELL - s / 2, (p.y - HIDDEN) * CELL - s / 2, s, s);
+    }
+    bctx.globalAlpha = 1;
+
+    // floating text
+    bctx.textAlign = "center"; bctx.textBaseline = "middle";
+    floaters.forEach((f, i) => {
+      if (f.t < 0) return;
+      const a = Math.max(0, 1 - f.t / f.life);
+      bctx.globalAlpha = a;
+      bctx.font = "800 " + Math.floor(CELL * .7) + "px 'Segoe UI', system-ui, sans-serif";
+      bctx.fillStyle = f.color;
+      bctx.shadowColor = f.color; bctx.shadowBlur = 12;
+      bctx.fillText(f.text, W / 2, H * .38 + i * CELL * .9 - f.t * CELL * 1.5);
+      bctx.shadowBlur = 0;
+    });
+    bctx.globalAlpha = 1;
+  }
+
+  function drawMini(ctx, type, cx, cy, size) {
+    const m = SHAPES[type];
+    // trim empty rows/cols for centering
+    let minR = 9, maxR = -1, minC = 9, maxC = -1;
+    m.forEach((row, r) => row.forEach((v, c) => { if (v) { minR = Math.min(minR, r); maxR = Math.max(maxR, r); minC = Math.min(minC, c); maxC = Math.max(maxC, c); } }));
+    const w = (maxC - minC + 1) * size, h = (maxR - minR + 1) * size;
+    for (let r = minR; r <= maxR; r++) for (let c = minC; c <= maxC; c++)
+      if (m[r][c]) drawCell(ctx, cx - w / 2 + (c - minC) * size, cy - h / 2 + (r - minR) * size, size, COLORS[type]);
+  }
+
+  function drawSide() {
+    const hw = holdCv.width / DPR, hh = holdCv.height / DPR;
+    hctx.clearRect(0, 0, hw, hh);
+    const ms = Math.floor(hw / 6);
+    if (holdType) {
+      hctx.globalAlpha = holdUsed ? .35 : 1;
+      drawMini(hctx, holdType, hw / 2, hh / 2, ms);
+      hctx.globalAlpha = 1;
+    }
+    const nw = nextCv.width / DPR, nh = nextCv.height / DPR;
+    nctx.clearRect(0, 0, nw, nh);
+    if (queue) queue.slice(0, 3).forEach((t, i) => drawMini(nctx, t, nw / 2, nh / 6 + i * nh / 3, i === 0 ? ms : Math.floor(ms * .8)));
+  }
+
+  // ---------- Main loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+
+    if (state === "play") {
+      elapsed += dt;
+      handleRepeat(dt * 1000);
+      dropTimer += dt * 1000;
+      const g = gravityMs();
+      while (dropTimer >= g) {
+        dropTimer -= g;
+        if (!collides(cur.m, cur.x, cur.y + 1)) cur.y++;
+        else break;
+      }
+      onGround = collides(cur.m, cur.x, cur.y + 1);
+      if (onGround) {
+        lockTimer += dt * 1000;
+        if (lockTimer >= LOCK_DELAY) lock();
+      } else lockTimer = 0;
+      if (mode === "sprint") updateHud();
+    }
+
+    // effects keep animating even when paused/over
+    for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 18 * dt; p.life -= dt; }
+    particles = particles.filter(p => p.life > 0);
+    for (const f of floaters) f.t += dt;
+    floaters = floaters.filter(f => f.t < f.life);
+    for (const f of flashRows) f.t -= dt;
+    flashRows = flashRows.filter(f => f.t > 0);
+
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Input ----------
+  const held = { left: false, right: false, soft: false };
+  let dasTimer = 0, arrTimer = 0, softTimer = 0, lastDir = 0;
+
+  function handleRepeat(ms) {
+    const dir = held.left && held.right ? lastDir : held.left ? -1 : held.right ? 1 : 0;
+    if (dir) {
+      dasTimer += ms;
+      if (dasTimer >= DAS) { arrTimer += ms; while (arrTimer >= ARR) { arrTimer -= ARR; if (!move(dir)) break; } }
+    }
+    if (held.soft) { softTimer += ms; while (softTimer >= SOFT_MS) { softTimer -= SOFT_MS; softDrop(); } }
+  }
+
+  function press(act) {
+    if (act === "pause") { togglePause(); return; }
+    if (state !== "play") return;
+    switch (act) {
+      case "left": held.left = true; lastDir = -1; dasTimer = 0; arrTimer = 0; move(-1); break;
+      case "right": held.right = true; lastDir = 1; dasTimer = 0; arrTimer = 0; move(1); break;
+      case "soft": held.soft = true; softTimer = 0; softDrop(); break;
+      case "rotate": rotate(1); break;
+      case "rotateBack": rotate(-1); break;
+      case "hard": hardDrop(); break;
+      case "hold": hold(); break;
+      case "bomb": useBomb(); break;
+    }
+  }
+  function release(act) { if (act in held) held[act] = false; }
+
+  const KEYMAP = {
+    ArrowLeft: "left", ArrowRight: "right", ArrowDown: "soft", ArrowUp: "rotate",
+    x: "rotate", X: "rotate", z: "rotateBack", Z: "rotateBack", " ": "hard",
+    c: "hold", C: "hold", Shift: "hold", b: "bomb", B: "bomb", p: "pause", P: "pause", Escape: "pause"
+  };
+  document.addEventListener("keydown", e => {
+    const act = KEYMAP[e.key];
+    if (!act) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    press(act);
+  });
+  document.addEventListener("keyup", e => { const act = KEYMAP[e.key]; if (act) release(act); });
+
+  document.querySelectorAll("#touch button").forEach(btn => {
+    const act = btn.dataset.act;
+    btn.addEventListener("pointerdown", e => { e.preventDefault(); press(act); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, () => release(act)));
+  });
+
+  document.querySelectorAll("button.mode[data-mode]").forEach(b => b.addEventListener("click", () => newGame(b.dataset.mode)));
+  document.getElementById("resumeBtn").addEventListener("click", togglePause);
+  document.getElementById("quitBtn").addEventListener("click", () => { state = "menu"; cur = null; show("startOverlay"); });
+  document.getElementById("againBtn").addEventListener("click", () => newGame(mode));
+  document.getElementById("menuBtn").addEventListener("click", () => { state = "menu"; cur = null; show("startOverlay"); });
+
+  window.addEventListener("blur", () => { if (state === "play") togglePause(); held.left = held.right = held.soft = false; });
+  window.addEventListener("resize", () => { sizeCanvases(); drawSide(); });
+
+  // ---------- Go ----------
+  grid = emptyGrid();
+  sizeCanvases();
+  updateHud();
+  // expose a tiny hook for automated testing
+  window.__stackfall = { get state() { return state; }, get score() { return score; }, get lines() { return lines; }, get bombs() { return bombs; }, newGame, press, release,
+    setBombs(n) { bombs = n; updateHud(); }, forcePiece(t) { spawn(t); }, fillRows(n) { for (let r = ROWS - n; r < ROWS; r++) { grid[r] = Array(COLS).fill("Z"); grid[r][4] = null; } } };
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

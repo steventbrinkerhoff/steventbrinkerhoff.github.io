@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Numbers Game | Baseball Analytics</title>
+  <link rel="stylesheet" href="css/scratch.css">
+</head>
+<body>
+
+  <div id="scoreboard">
+    <h1 id="top">The Numbers Game</h1>
+    <p>How baseball learned to trust the spreadsheet, and why I can't stop thinking about it</p>
+  </div>
+
+  <div id="topnav">
+    <a href="index.html">&larr; Home</a>
+    <a href="resume.html">Résumé</a>
+    <a href="#history">History</a>
+    <a href="#wins">Runs to wins</a>
+    <a href="#value">Player value</a>
+    <a href="#video">Video</a>
+    <a href="app.html">Play my game &rarr;</a>
+  </div>
+
+  <div id="wrapper">
+
+    <div id="sidebar">
+      <h3>On this page</h3>
+      <ul>
+        <li><a href="#intro">Why baseball?</a></li>
+        <li><a href="#history">Four eras of analytics</a></li>
+        <li><a href="#wins">Turning runs into wins</a></li>
+        <li><a href="#value">What is a player worth?</a></li>
+        <li><a href="#video">Watch: Moneyball</a></li>
+        <li><a href="#app">My web app</a></li>
+      </ul>
+      <h3 style="margin-top:18px;">Elsewhere</h3>
+      <ul>
+        <li><a href="index.html">Professional home</a></li>
+        <li><a href="resume.html">My résumé</a></li>
+        <li><a href="app.html">Stackfall (game)</a></li>
+      </ul>
+    </div>
+
+    <div id="main">
+
+      <div id="intro" class="card">
+        <h2>Why baseball?</h2>
+        <div class="float-right">
+          <img src="images/diamond.svg" alt="Illustration of a baseball diamond" style="width:100%; border:3px solid #1f5134; border-radius:6px;">
+          <div class="caption">The diamond: 90 feet between bases, and endless numbers in between.</div>
+        </div>
+        <p>I'm a Yankees fan and a finance student, so baseball analytics sits right where my two interests overlap. Baseball is close to a perfect data sport. Every pitch is a separate event with a clear result, and a season of 162 games gives you a big enough sample to tell skill from luck.</p>
+        <p>That's also what I like about investing. You're trying to find something the market has priced wrong before everyone else notices. In baseball, the "market" is player salaries, and the teams that spotted the mispricing first won a lot of games for not much money.</p>
+        <div class="clear"></div>
+      </div>
+
+      <div id="history" class="card">
+        <h2>Four eras of baseball analytics</h2>
+        <ol class="lineup">
+          <li>The box score era (1800s – 1970s)
+            <ul>
+              <li>Batting average, RBIs and pitcher wins ruled the conversation</li>
+              <li>Scouts judged players mostly by what they saw: the "eye test"</li>
+            </ul>
+          </li>
+          <li>Bill James and sabermetrics (late 1970s – 1990s)
+            <ul>
+              <li>James self-published his <em>Baseball Abstract</em> and questioned the old stats</li>
+              <li>He argued that getting on base mattered more than batting average</li>
+              <li>He also created the "Pythagorean expectation" for turning runs into wins (see below)</li>
+            </ul>
+          </li>
+          <li>Moneyball (2000s)
+            <ul>
+              <li>The low-payroll Oakland A's bought on-base percentage cheaply</li>
+              <li>In 2002 they won 20 straight games and the AL West</li>
+              <li>The Red Sox hired Bill James and won the 2004 World Series</li>
+            </ul>
+          </li>
+          <li>The Statcast era (2015 – today)
+            <ul>
+              <li>Cameras and radar track exit velocity, launch angle and spin rate on every play</li>
+              <li>Every team now has an analytics department, so the easy edges are gone</li>
+            </ul>
+          </li>
+        </ol>
+        <p class="back-to-top"><a href="#top">Back to top &uarr;</a></p>
+      </div>
+
+      <div id="wins" class="card">
+        <h2>Turning runs into wins</h2>
+        <p>Bill James noticed that a team's winning percentage tracks closely with the runs it scores (RS) and allows (RA). Because the formula looks like the Pythagorean theorem, it's called <em>Pythagorean expectation</em>. Later analysts found that an exponent of about 1.83 fits real seasons a little better than James's original 2.</p>
+        <div class="formula">Win % = RS<sup>1.83</sup> &divide; (RS<sup>1.83</sup> + RA<sup>1.83</sup>)</div>
+        <p>When a team wins far more games than its run differential predicts, analysts usually expect it to cool off. That's regression to the mean, the same idea an investor uses to spot a lucky quarter. Try it yourself:</p>
+
+        <div class="calc">
+          <label>Runs scored <input id="rs" type="number" value="750" min="0"></label>
+          <label>Runs allowed <input id="ra" type="number" value="650" min="0"></label>
+          <div>Expected record over 162 games: <output id="result">92–70</output></div>
+        </div>
+
+        <div class="figure">
+          <img src="images/pythag.png" alt="Line chart showing expected wins falling as runs allowed rise, for a team that scores 750 runs">
+          <div class="caption">My chart, made in Python: for a 750-run offense, every 10 runs you prevent is worth about one extra win.</div>
+        </div>
+        <p class="back-to-top"><a href="#top">Back to top &uarr;</a></p>
+      </div>
+
+      <div id="value" class="card">
+        <h2>What is a player worth?</h2>
+        <p><strong>WAR</strong> (Wins Above Replacement) estimates how many more wins a player adds than a cheap "replacement" player would. Turn those wins into dollars, subtract the player's salary, and you get <strong>surplus value</strong>. That's basically the return on a contract. The interactive Tableau viz below does this for the 2015 season. Hover over a bar for details.</p>
+        <div class="tableau-frame">
+          <iframe src="https://public.tableau.com/views/WARbaseball/MLBsurplusvalues?:embed=y&amp;:showVizHome=no&amp;:display_count=y&amp;:tabs=no&amp;:toolbar=bottom" title="Interactive Tableau visualization: MLB player surplus value, 2015" loading="lazy" allowfullscreen></iframe>
+        </div>
+        <p class="caption">Visualization: "WARbaseball" on <a href="https://public.tableau.com/views/WARbaseball/MLBsurplusvalues" target="_blank" rel="noopener">Tableau Public</a>.</p>
+        <p class="back-to-top"><a href="#top">Back to top &uarr;</a></p>
+      </div>
+
+      <div id="video" class="card">
+        <h2>Watch: how the Moneyball A's changed the sport</h2>
+        <p>A team with a fraction of the Yankees' payroll found an inefficiency in how players were valued and used it before everyone else caught on.</p>
+        <div class="video-frame">
+          <iframe src="https://www.youtube.com/embed/kzN6rvQYZ7o" title="YouTube video about the Moneyball Oakland A's" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <p class="back-to-top"><a href="#top">Back to top &uarr;</a></p>
+      </div>
+
+      <div id="app" class="card app-callout">
+        <h2>Take a break: play Stackfall</h2>
+        <p>Enough numbers. I built a falling-block puzzle game with AI help, then added my own twists: a hold slot, a ghost piece, a bomb power-up you earn by clearing lines, and a 40-line sprint mode with a timer.</p>
+        <p><a class="btn" href="app.html">Play Stackfall &rarr;</a></p>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="footer">
+    <p>Built from a blank HTML file by Steven Brinkerhoff · <a href="index.html">Back to my professional site</a> · <a href="#top">Top</a></p>
+  </div>
+
+  <script>
+    // Pythagorean expectation calculator
+    function updateRecord() {
+      var rs = parseFloat(document.getElementById("rs").value) || 0;
+      var ra = parseFloat(document.getElementById("ra").value) || 0;
+      var out = document.getElementById("result");
+      if (rs <= 0 && ra <= 0) { out.textContent = "enter some runs"; return; }
+      var pct = Math.pow(rs, 1.83) / (Math.pow(rs, 1.83) + Math.pow(ra, 1.83));
+      var wins = Math.round(pct * 162);
+      out.textContent = wins + "–" + (162 - wins);
+    }
+    document.getElementById("rs").addEventListener("input", updateRecord);
+    document.getElementById("ra").addEventListener("input", updateRecord);
+    updateRecord();
+  </script>
+</body>
+</html>
