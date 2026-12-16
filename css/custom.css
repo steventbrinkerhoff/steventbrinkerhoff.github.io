@@ -1,0 +1,99 @@
+/* Custom CSS 1: layered on top of Bootstrap for the professional pages */
+:root {
+  --navy: #14284b;
+  --navy-deep: #0b1a33;
+  --gold: #c9a227;
+  --gold-soft: #f4e6b8;
+  --ink: #1f2933;
+  --muted: #5b6573;
+  --paper: #f7f8fb;
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+h1, h2, h3, .serif {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+
+/* Navbar */
+.navbar-sb { background: var(--navy-deep); }
+.navbar-sb .navbar-brand { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; color: #fff; }
+.navbar-sb .navbar-brand span { color: var(--gold); }
+.navbar-sb .nav-link { color: rgba(255,255,255,.78); }
+.navbar-sb .nav-link:hover, .navbar-sb .nav-link.active { color: var(--gold-soft); }
+
+/* Hero */
+.hero {
+  background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+  color: #fff;
+  padding: 6rem 0 5rem;
+}
+.hero .lead { color: rgba(255,255,255,.82); max-width: 38rem; }
+.hero .eyebrow {
+  text-transform: uppercase; letter-spacing: .14em; font-size: .8rem;
+  color: var(--gold); font-weight: 600;
+}
+.hero-img { width: 220px; height: 220px; }
+
+.btn-gold { background: var(--gold); border-color: var(--gold); color: var(--navy-deep); font-weight: 600; }
+.btn-gold:hover { background: #b58f1d; border-color: #b58f1d; color: var(--navy-deep); }
+
+/* Sections */
+.section { padding: 4.5rem 0; }
+.section-alt { background: #fff; }
+.section-title { color: var(--navy); margin-bottom: .35rem; }
+.section-rule { width: 56px; height: 3px; background: var(--gold); border: 0; opacity: 1; margin: 0 0 2rem; }
+
+.stat { border-left: 3px solid var(--gold); padding-left: 1rem; }
+.stat .num { font-family: "Source Serif 4", Georgia, serif; font-size: 2rem; color: var(--navy); line-height: 1; }
+.stat .label { color: var(--muted); font-size: .9rem; }
+
+.card-sb { border: 1px solid #e3e7ee; border-radius: .75rem; transition: transform .15s ease, box-shadow .15s ease; }
+.card-sb:hover { transform: translateY(-3px); box-shadow: 0 .75rem 1.5rem rgba(20,40,75,.08); }
+.card-sb .icon {
+  width: 44px; height: 44px; border-radius: .6rem; display: grid; place-items: center;
+  background: var(--gold-soft); color: var(--navy); font-size: 1.3rem;
+}
+
+/* Timeline (home page experience) */
+.timeline { border-left: 2px solid #dfe3ea; padding-left: 1.5rem; }
+.timeline-item { position: relative; margin-bottom: 2rem; }
+.timeline-item::before {
+  content: ""; position: absolute; left: -1.95rem; top: .35rem;
+  width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 3px solid #fff;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.timeline-item .when { color: var(--muted); font-size: .9rem; }
+
+/* Résumé page */
+.resume-header { background: var(--navy); color: #fff; padding: 3.5rem 0 3rem; }
+.resume-header a { color: var(--gold-soft); }
+.resume-nav { position: sticky; top: 5rem; }
+.resume-nav .nav-link { color: var(--muted); padding: .3rem 0; border-left: 2px solid transparent; padding-left: .75rem; }
+.resume-nav .nav-link:hover { color: var(--navy); border-left-color: var(--gold); }
+.resume-section { background: #fff; border: 1px solid #e3e7ee; border-radius: .75rem; padding: 1.75rem; margin-bottom: 1.5rem; scroll-margin-top: 5rem; }
+.resume-section h2 { font-size: 1.35rem; color: var(--navy); border-bottom: 2px solid var(--gold-soft); padding-bottom: .5rem; margin-bottom: 1.25rem; }
+.job { margin-bottom: 1.4rem; }
+.job:last-child { margin-bottom: 0; }
+.job h3 { font-size: 1.08rem; margin-bottom: .1rem; font-family: "Inter", system-ui, sans-serif; font-weight: 700; }
+.job .meta { color: var(--muted); font-size: .92rem; }
+.job ul { margin-top: .5rem; margin-bottom: 0; }
+.job li { margin-bottom: .3rem; }
+.tag { display: inline-block; background: #eef1f6; color: var(--navy); border-radius: 999px; padding: .25rem .75rem; margin: 0 .35rem .45rem 0; font-size: .88rem; }
+
+/* Footer */
+.footer-sb { background: var(--navy-deep); color: rgba(255,255,255,.7); padding: 2rem 0; }
+.footer-sb a { color: rgba(255,255,255,.85); text-decoration: none; }
+.footer-sb a:hover { color: var(--gold-soft); }
+.social a { font-size: 1.35rem; margin-left: 1rem; }
+
+@media print {
+  .navbar, .footer-sb, .resume-nav, .no-print { display: none !important; }
+  .resume-header { background: #fff; color: #000; padding: 0 0 1rem; }
+  .resume-section { border: 0; padding: 0; }
+}
